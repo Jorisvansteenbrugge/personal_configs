@@ -325,14 +325,6 @@ Required because doctor sets `noninteractive' to nil."
 
 
 
-
-(after! ispell
-  (setq ispell-dictionary "en_GB"
-        ispell-personal-dictionary "~/org-roam/default.aspel.en.pws")
-  (delete "--run-together" ispell-extra-args))
-
-
-
 (defun dtm-straight-prioritize (dir)
   "Move straight package DIR to the front of `load-path'."
   (let ((lib-dir (file-name-concat straight-base-dir "straight"
@@ -413,3 +405,54 @@ Required because doctor sets `noninteractive' to nil."
         "C-c j l" #'avy-goto-line
         "C-c j m" #'consult-mark
         "C-c j M" #'consult-global-mark)
+
+
+;;* Obsidian
+;; Edit an Obsidian vault from Emacs. Wiki-links, backlinks, tags, capture, etc.
+(use-package! obsidian
+  :config
+  ;; Turn Obsidian mode on in every markdown file inside the vault.
+  (global-obsidian-mode t)
+  ;; Optional: live backlinks side panel (comment out if you don't want it).
+  (obsidian-backlinks-mode t)
+
+
+  :custom
+  (obsidian-directory "/Users/jsteenbr/Nextcloud/Documents/KnowledgeBase_w/")
+    (obsidian-daily-notes-directory "Daily Notes")
+    (markdown-enable-wiki-links t)
+    (obsidian-backlinks-panel-width 30)
+        ;; Directory holding note templates, if you use them.
+    (obsidian-templates-directory "Templates")
+        ;; Insert links as full vault paths instead of just the file name.
+        ;; obsidian-links-use-vault-path nil
+        ;; When following a wiki-link to a missing note, create it in the inbox.
+        ;; obsidian-wiki-link-create-file-in-inbox t)
+
+
+
+  ;; Inside a vault buffer: follow the wiki-link under point, and jump backlinks.
+  (map! :map obsidian-mode-map
+        "C-c C-o" #'obsidian-follow-link-at-point
+        "C-c C-b" #'obsidian-backlink-jump))
+
+;; Notes prefix nested under your working `C-c j' map, so it can't be shadowed
+;; by org/markdown `C-c n' bindings. All commands live under "C-c j n".
+(defvar joris/notes-map (make-sparse-keymap)
+  "Joris Obsidian/notes prefix map.")
+(define-key joris/overview-map (kbd "n") joris/notes-map)
+
+(define-key joris/notes-map (kbd "j") #'obsidian-jump)               ; jump to a note
+(define-key joris/notes-map (kbd "r") #'obsidian-jump-back)
+(define-key joris/notes-map (kbd "c") #'obsidian-capture)            ; new note in inbox
+(define-key joris/notes-map (kbd "d") #'obsidian-daily-note)         ; today's daily note
+(define-key joris/notes-map (kbd "s") #'obsidian-search)            ; grep the vault
+(define-key joris/notes-map (kbd "l") #'obsidian-insert-wikilink)    ; insert [[wikilink]]
+(define-key joris/notes-map (kbd "RET") #'obsidian-follow-link-at-point)
+;; (define-key joris/notes-map (kbd "l") #'obsidian-insert-link)        ; insert [md](link)
+(define-key joris/notes-map (kbd "m") #'obsidian-move-file)          ; move/rename note
+(define-key joris/notes-map (kbd "b") #'obsidian-toggle-backlinks-panel)
+(define-key joris/notes-map (kbd "u") #'obsidian-update)            ; rescan vault
+
+(after! which-key
+  (which-key-add-key-based-replacements "C-c j n" "Notes/Obsidian"))

@@ -75,3 +75,6 @@
 (package! nextflow-mode :recipe (:host github :repo "emiller88/nextflow-mode"))
 
 (package! csv-mode)
+
+;; Use an Obsidian vault from within Emacs.
+(package! obsidian)
