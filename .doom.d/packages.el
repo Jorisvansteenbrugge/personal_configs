@@ -49,18 +49,11 @@
 ;; ...Or *all* packages (NOT RECOMMENDED; will likely break things)
 ;(unpin! t)
 
-;; Replace anaconda-mode with elpy
+;; Disable anaconda-based Python completion packages.
 (package! anaconda-mode :disable t)
 (package! company-anaconda :disable t)
-(package! elpy)
 (package! good-scroll)
 ;;(package! org-roam :disable t)
-
-(package! org-modern)
-(package! org-modern-indent
-  :recipe (:host github :repo "jdtsmith/org-modern-indent"))
-(package! org-side-tree)
-(package! org-bullets)
 
 (package! autothemer )
 
@@ -76,19 +69,9 @@
 
 (package! synosaurus)
 
-;; Improved Org ODT export
-(package! ox-odt
-  :recipe (:host github :repo "kjambunathan/org-mode-ox-odt"
-           :files ("lisp/ox-odt.el"
-                   "lisp/odt.el"
-                   "etc"
-                   "docs"
-                   "contrib/odt/LibreOffice")))
-
 
 ;;Groovy mode (used for Nextflow)
 (package! groovy-mode)
-(package! cl-lib)
 (package! nextflow-mode :recipe (:host github :repo "emiller88/nextflow-mode"))
 
 (package! csv-mode)

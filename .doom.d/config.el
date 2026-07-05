@@ -85,7 +85,9 @@
 
 
 (after! which-key
-  (setq which-key-idle-delay 0.2))
+  (setq which-key-idle-delay 0.2)
+  (which-key-add-key-based-replacements
+    "C-c b" "Joris Overview"))
 
 
 ;;(setq-default TeX-master "master") ; All master files called "master"
@@ -101,8 +103,6 @@
 
   ;; Start LSP once, predictably
   (add-hook 'nextflow-mode-hook #'lsp-deferred))
-
-(require 'cl-lib)
 
 ;;(require 'imenu)
 
@@ -133,15 +133,20 @@
 (after! lsp-mode
   (defvar joris/lsp-imenu--last-buffer nil)
 
-  (defun joris/lsp-imenu-refresh-on-nextflow-switch ()
-    "Refresh LSP imenu when switching to a Nextflow buffer."
+  (defun joris/lsp-imenu-refresh-on-nextflow-select (&rest _)
+    "Refresh LSP imenu when selecting a different Nextflow buffer."
     (when (and (derived-mode-p 'nextflow-mode)
                (bound-and-true-p lsp-mode)
                (not (eq (current-buffer) joris/lsp-imenu--last-buffer)))
       (setq joris/lsp-imenu--last-buffer (current-buffer))
       (ignore-errors (lsp-ui-imenu--refresh))))
 
-  (add-hook 'buffer-list-update-hook #'joris/lsp-imenu-refresh-on-nextflow-switch))
+  (defun joris/nextflow-enable-local-imenu-refresh-h ()
+    "Install a local refresh hook for Nextflow buffers."
+    (add-hook 'window-selection-change-functions
+              #'joris/lsp-imenu-refresh-on-nextflow-select nil t))
+
+  (add-hook 'nextflow-mode-hook #'joris/nextflow-enable-local-imenu-refresh-h))
 
 (after! lsp-ui
   (defvar joris/lsp-ui-imenu-opened-this-session nil)
@@ -194,7 +199,7 @@
                 " " (joris-name 35 35 :left :elide)
                 " " (size 9 -1 :right)
                 " " (mode 16 16 :left :elide)
-                " " filename-and-process)))))
+                " " filename-and-process))))
 
 (after! ess
 
@@ -341,8 +346,15 @@ Required because doctor sets `noninteractive' to nil."
 
 
 
-;; Make csv mode only allign the visible region using the keybinding C-c C-C
-(add-hook  'csv-mode-hook  (lambda ()    (define-key csv-mode-map (kbd "C-c C-c")      (defun csv-align-visible (&optional arg)        "Align visible fields"        (interactive "P")        (csv-align-fields nil (window-start) (window-end))))))
+;; Make CSV alignment operate on the visible region only.
+(defun joris/csv-align-visible ()
+  "Align CSV fields in the visible window."
+  (interactive)
+  (csv-align-fields nil (window-start) (window-end)))
+
+(after! csv-mode
+  (map! :map csv-mode-map
+        "C-c C-c" #'joris/csv-align-visible))
 
 
 (defun joris/ibuffer-overview-all ()
@@ -387,14 +399,17 @@ Required because doctor sets `noninteractive' to nil."
 
 
 (defvar joris/overview-map (make-sparse-keymap)
-  "Joris overview prefix map.")
-(define-key global-map (kbd "C-c b") joris/overview-map)
+  "Joris prefix map.")
+(define-key global-map (kbd "C-c j") joris/overview-map)
 
 (define-key joris/overview-map (kbd "b") #'joris/ibuffer-overview-here)
 (define-key joris/overview-map (kbd "B") #'joris/ibuffer-overview-all)
 (define-key joris/overview-map (kbd "h") #'joris/vterm-htop)
 (define-key joris/overview-map (kbd "q") #'joris/vterm-mequeue)
 
-(after! which-key
-  (which-key-add-key-based-replacements
-    "C-c b" "Joris Overview"))
+;; AVY
+(map!
+        "C-c j c" #'avy-goto-char-2
+        "C-c j l" #'avy-goto-line
+        "C-c j m" #'consult-mark
+        "C-c j M" #'consult-global-mark)
