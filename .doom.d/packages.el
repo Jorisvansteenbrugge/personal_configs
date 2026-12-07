@@ -72,9 +72,15 @@
 
 ;;Groovy mode (used for Nextflow)
 (package! groovy-mode)
-(package! nextflow-mode :recipe (:host github :repo "emiller88/nextflow-mode"))
-
+;; (package! nextflow-mode :recipe (:host github :repo "emiller88/nextflow-mode"))
+;; (defvar treesit-language-source-alist nil) ; workaround voor de sync-crash
+(package! nextflow-mode :recipe (:host github :repo "edmundmiller/nextflow-mode"
+                                    :build (:not autoloads)))
 (package! csv-mode)
 
 ;; Use an Obsidian vault from within Emacs.
-(package! obsidian)
+;; (package! obsidian)
+
+(package! shell-maker)
+(package! acp :recipe (:host github :repo "xenodium/acp.el"))
+(package! agent-shell :recipe (:host github :repo "xenodium/agent-shell"))

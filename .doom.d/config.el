@@ -38,7 +38,7 @@
 ;; There are two ways to load a theme. Both assume the theme is installed and
 ;; available. You can either set `doom-theme' or manually load a theme with the
 ;; `load-theme' function. This is the default:
-(setq doom-theme 'doom-flatwhite)
+(setq doom-theme 'doom-one)
 
 ;; This determines the style of line numbers in effect. If set to `nil', line
 ;; numbers are disabled. For relative line numbers, set this to `relative'.
@@ -93,86 +93,104 @@
 ;;(setq-default TeX-master "master") ; All master files called "master"
 (map! "<escape>" #'doom/escape)
 
+;;; Nextflow
+(after! treesit
+  (add-to-list 'treesit-language-source-alist
+      '(nextflow "https://github.com/nextflow-io/tree-sitter-nextflow")))
+
+;; (use-package! nextflow-ts-mode
+    ;; )
 
 (use-package! nextflow-mode
-  :mode (("\\.nf\\'"             . nextflow-mode)
-         ("nextflow\\.config\\'" . nextflow-mode))
-  :hook (nextflow-mode . yas-minor-mode)
-  :config
-  (setq lsp-nextflow-server-file "/Users/jsteenbr/.config/doom/language-server-all.jar")
+    :mode "nextflow\\.config\\'"
+    :mode "\\.nf\\'")
+;; Snippets + LSP in beide modes
+(add-hook! '(nextflow-mode-hook nextflow-ts-mode-hook)
+           #'yas-minor-mode #'lsp-deferred)
 
-  ;; Start LSP once, predictably
-  (add-hook 'nextflow-mode-hook #'lsp-deferred))
+(after! lsp-mode
+  (add-to-list 'lsp-language-id-configuration '(nextflow-ts-mode . "nextflow"))
+  (setq lsp-nextflow-server-file
+        "/Users/jsteenbr/.config/doom/language-server-all_20261019.jar"))
+;; (use-package! nextflow-mode
+;;   :mode (("\\.nf\\'"             . nextflow-mode)
+;;          ("nextflow\\.config\\'" . nextflow-mode))
+;;   :hook (nextflow-mode . yas-minor-mode)
+;;   :config
+;;   (setq lsp-nextflow-server-file "/Users/jsteenbr/.config/doom/language-server-all_20261019.jar")
+
+;;   ;; Start LSP once, predictably
+;;   (add-hook 'nextflow-mode-hook #'lsp-deferred))
 
 ;;(require 'imenu)
 
-(defun joris/nextflow-imenu-regex-create-index ()
-  "Imenu index for Nextflow (DSL2) using regexes."
-  (imenu--generic-function
-   '(("Process"  "^\\s-*process\\s-+\\([A-Za-z0-9_]+\\)\\s-*{" 1)
-     ("Workflow" "^\\s-*workflow\\s-+\\([A-Za-z0-9_]+\\)\\s-*{" 1)
-     ("Workflow" "^\\s-*workflow\\s-*{" 0) ; unnamed workflow
-     ("Include"  "^\\s-*include\\s-+\\(.+?\\)\\s-+from\\s-+['\"].+['\"]" 1)
-     ("Def"      "^\\s-*def\\s-+\\([A-Za-z0-9_]+\\)\\s-*(" 1)
-     ;; Optional: heuristic for invocations/calls (can be noisy)
-     ("Call"     "^\\s-*\\([A-Z][A-Z0-9_]+\\)\\s-*(" 1)
-     )))
+;; (defun joris/nextflow-imenu-regex-create-index ()
+;;   "Imenu index for Nextflow (DSL2) using regexes."
+;;   (imenu--generic-function
+;;    '(("Process"  "^\\s-*process\\s-+\\([A-Za-z0-9_]+\\)\\s-*{" 1)
+;;      ("Workflow" "^\\s-*workflow\\s-+\\([A-Za-z0-9_]+\\)\\s-*{" 1)
+;;      ("Workflow" "^\\s-*workflow\\s-*{" 0) ; unnamed workflow
+;;      ("Include"  "^\\s-*include\\s-+\\(.+?\\)\\s-+from\\s-+['\"].+['\"]" 1)
+;;      ("Def"      "^\\s-*def\\s-+\\([A-Za-z0-9_]+\\)\\s-*(" 1)
+;;      ;; Optional: heuristic for invocations/calls (can be noisy)
+;;      ("Call"     "^\\s-*\\([A-Z][A-Z0-9_]+\\)\\s-*(" 1)
+;;      )))
 
-(defun joris/nextflow-imenu-use-regex ()
-  "Force regex-based imenu in Nextflow buffers (disable LSP imenu)."
-  ;; Disable LSP's imenu integration just for this buffer
-  (when (boundp 'lsp-enable-imenu)
-    (setq-local lsp-enable-imenu nil))
-  ;; Override imenu index builder
-  (setq-local imenu-create-index-function #'joris/nextflow-imenu-regex-create-index)
-  ;; Clean cached index so it rebuilds
-  (setq-local imenu--index-alist nil))
+;; (defun joris/nextflow-imenu-use-regex ()
+;;   "Force regex-based imenu in Nextflow buffers (disable LSP imenu)."
+;;   ;; Disable LSP's imenu integration just for this buffer
+;;   (when (boundp 'lsp-enable-imenu)
+;;     (setq-local lsp-enable-imenu nil))
+;;   ;; Override imenu index builder
+;;   (setq-local imenu-create-index-function #'joris/nextflow-imenu-regex-create-index)
+;;   ;; Clean cached index so it rebuilds
+;;   (setq-local imenu--index-alist nil))
 
-(add-hook 'nextflow-mode-hook #'joris/nextflow-imenu-use-regex)
+;; (add-hook 'nextflow-mode-hook #'joris/nextflow-imenu-use-regex)
 
-(after! lsp-mode
-  (defvar joris/lsp-imenu--last-buffer nil)
+;; (after! lsp-mode
+;;   (defvar joris/lsp-imenu--last-buffer nil)
 
-  (defun joris/lsp-imenu-refresh-on-nextflow-select (&rest _)
-    "Refresh LSP imenu when selecting a different Nextflow buffer."
-    (when (and (derived-mode-p 'nextflow-mode)
-               (bound-and-true-p lsp-mode)
-               (not (eq (current-buffer) joris/lsp-imenu--last-buffer)))
-      (setq joris/lsp-imenu--last-buffer (current-buffer))
-      (ignore-errors (lsp-ui-imenu--refresh))))
+;;   (defun joris/lsp-imenu-refresh-on-nextflow-select (&rest _)
+;;     "Refresh LSP imenu when selecting a different Nextflow buffer."
+;;     (when (and (derived-mode-p 'nextflow-mode)
+;;                (bound-and-true-p lsp-mode)
+;;                (not (eq (current-buffer) joris/lsp-imenu--last-buffer)))
+;;       (setq joris/lsp-imenu--last-buffer (current-buffer))
+;;       (ignore-errors (lsp-ui-imenu--refresh))))
 
-  (defun joris/nextflow-enable-local-imenu-refresh-h ()
-    "Install a local refresh hook for Nextflow buffers."
-    (add-hook 'window-selection-change-functions
-              #'joris/lsp-imenu-refresh-on-nextflow-select nil t))
+;;   (defun joris/nextflow-enable-local-imenu-refresh-h ()
+;;     "Install a local refresh hook for Nextflow buffers."
+;;     (add-hook 'window-selection-change-functions
+;;               #'joris/lsp-imenu-refresh-on-nextflow-select nil t))
 
-  (add-hook 'nextflow-mode-hook #'joris/nextflow-enable-local-imenu-refresh-h))
+;;   (add-hook 'nextflow-mode-hook #'joris/nextflow-enable-local-imenu-refresh-h))
 
-(after! lsp-ui
-  (defvar joris/lsp-ui-imenu-opened-this-session nil)
-  (defvar joris/lsp-ui-imenu-open-timer nil)
+;; (after! lsp-ui
+;;   (defvar joris/lsp-ui-imenu-opened-this-session nil)
+;;   (defvar joris/lsp-ui-imenu-open-timer nil)
 
-  (defun joris/nextflow-open-lsp-ui-imenu-once ()
-    "Auto-open lsp-ui-imenu once per session, after LSP is ready."
-    (when (and (not joris/lsp-ui-imenu-opened-this-session)
-               (derived-mode-p 'nextflow-mode))
-      (when (timerp joris/lsp-ui-imenu-open-timer)
-        (cancel-timer joris/lsp-ui-imenu-open-timer))
-      (setq joris/lsp-ui-imenu-open-timer
-            (run-at-time
-             0.4 nil
-             (lambda ()
-               (when (and (not joris/lsp-ui-imenu-opened-this-session)
-                          (derived-mode-p 'nextflow-mode)
-                          (bound-and-true-p lsp-mode)
-                          (fboundp 'lsp-workspaces)
-                          (lsp-workspaces))
-                 (setq joris/lsp-ui-imenu-opened-this-session t)
-                 ;; Enable the mode (no args) and open the window
-                 (setq lsp-ui-imenu-mode t)
-                 (ignore-errors (lsp-ui-imenu))))))))
+;;   (defun joris/nextflow-open-lsp-ui-imenu-once ()
+;;     "Auto-open lsp-ui-imenu once per session, after LSP is ready."
+;;     (when (and (not joris/lsp-ui-imenu-opened-this-session)
+;;                (derived-mode-p 'nextflow-mode))
+;;       (when (timerp joris/lsp-ui-imenu-open-timer)
+;;         (cancel-timer joris/lsp-ui-imenu-open-timer))
+;;       (setq joris/lsp-ui-imenu-open-timer
+;;             (run-at-time
+;;              0.4 nil
+;;              (lambda ()
+;;                (when (and (not joris/lsp-ui-imenu-opened-this-session)
+;;                           (derived-mode-p 'nextflow-mode)
+;;                           (bound-and-true-p lsp-mode)
+;;                           (fboundp 'lsp-workspaces)
+;;                           (lsp-workspaces))
+;;                  (setq joris/lsp-ui-imenu-opened-this-session t)
+;;                  ;; Enable the mode (no args) and open the window
+;;                  (setq lsp-ui-imenu-mode t)
+;;                  (ignore-errors (lsp-ui-imenu))))))))
 
-  (add-hook 'nextflow-mode-hook #'joris/nextflow-open-lsp-ui-imenu-once))
+;;   (add-hook 'nextflow-mode-hook #'joris/nextflow-open-lsp-ui-imenu-once))
 
 (after! ibuffer
   (require 'ibuffer)
@@ -401,58 +419,47 @@ Required because doctor sets `noninteractive' to nil."
 
 ;; AVY
 (map!
-        "C-c j c" #'avy-goto-char-2
+        "C-c j c" #'avy-goto-char-timer
         "C-c j l" #'avy-goto-line
         "C-c j m" #'consult-mark
-        "C-c j M" #'consult-global-mark)
+    "C-c j M" #'consult-global-mark)
 
 
-;;* Obsidian
-;; Edit an Obsidian vault from Emacs. Wiki-links, backlinks, tags, capture, etc.
-(use-package! obsidian
+(defvar my/workspaces-bg "#524b3b"
+  "Achtergrondkleur van de workspace-balk.")
+
+(defun my/tab-bar-workspaces ()
+  (let* ((s (copy-sequence (+workspace--tabline)))
+         (pos 0))
+    ;; Prepend de achtergrond (anders wint de bg van `default'), behalve op de actieve tab
+    (while (< pos (length s))
+      (let ((next (or (next-single-property-change pos 'face s) (length s))))
+        (unless (eq (get-text-property pos 'face s) '+workspace-tab-selected-face)
+          (add-face-text-property pos next `(:background ,my/workspaces-bg) nil s))
+        (setq pos next)))
+    `((workspaces menu-item ,s ignore))))
+
+(defun my/apply-tab-bar-color ()
+  (set-face-attribute 'tab-bar nil :background my/workspaces-bg :inherit nil))
+
+(after! persp-mode
+  (setq tab-bar-format '(my/tab-bar-workspaces)
+        tab-bar-show t)
+  (tab-bar-mode +1)
+  (my/apply-tab-bar-color)
+  (add-hook 'doom-load-theme-hook #'my/apply-tab-bar-color) ; kleur blijft bij themawissel
+
+  (dolist (hook '(persp-activated-functions persp-created-functions))
+    (add-hook hook (lambda (&rest _) (force-mode-line-update t)))))
+
+
+
+;; claude agent setup
+(use-package! agent-shell
+  :commands (agent-shell agent-shell-anthropic-start-claude-code)
   :config
-  ;; Turn Obsidian mode on in every markdown file inside the vault.
-  (global-obsidian-mode t)
-  ;; Optional: live backlinks side panel (comment out if you don't want it).
-  (obsidian-backlinks-mode t)
+  (setq agent-shell-anthropic-authentication
+        (agent-shell-anthropic-make-authentication :login t)))
 
-
-  :custom
-  (obsidian-directory "/Users/jsteenbr/Nextcloud/Documents/KnowledgeBase_w/")
-    (obsidian-daily-notes-directory "Daily Notes")
-    (markdown-enable-wiki-links t)
-    (obsidian-backlinks-panel-width 30)
-        ;; Directory holding note templates, if you use them.
-    (obsidian-templates-directory "Templates")
-        ;; Insert links as full vault paths instead of just the file name.
-        ;; obsidian-links-use-vault-path nil
-        ;; When following a wiki-link to a missing note, create it in the inbox.
-        ;; obsidian-wiki-link-create-file-in-inbox t)
-
-
-
-  ;; Inside a vault buffer: follow the wiki-link under point, and jump backlinks.
-  (map! :map obsidian-mode-map
-        "C-c C-o" #'obsidian-follow-link-at-point
-        "C-c C-b" #'obsidian-backlink-jump))
-
-;; Notes prefix nested under your working `C-c j' map, so it can't be shadowed
-;; by org/markdown `C-c n' bindings. All commands live under "C-c j n".
-(defvar joris/notes-map (make-sparse-keymap)
-  "Joris Obsidian/notes prefix map.")
-(define-key joris/overview-map (kbd "n") joris/notes-map)
-
-(define-key joris/notes-map (kbd "j") #'obsidian-jump)               ; jump to a note
-(define-key joris/notes-map (kbd "r") #'obsidian-jump-back)
-(define-key joris/notes-map (kbd "c") #'obsidian-capture)            ; new note in inbox
-(define-key joris/notes-map (kbd "d") #'obsidian-daily-note)         ; today's daily note
-(define-key joris/notes-map (kbd "s") #'obsidian-search)            ; grep the vault
-(define-key joris/notes-map (kbd "l") #'obsidian-insert-wikilink)    ; insert [[wikilink]]
-(define-key joris/notes-map (kbd "RET") #'obsidian-follow-link-at-point)
-;; (define-key joris/notes-map (kbd "l") #'obsidian-insert-link)        ; insert [md](link)
-(define-key joris/notes-map (kbd "m") #'obsidian-move-file)          ; move/rename note
-(define-key joris/notes-map (kbd "b") #'obsidian-toggle-backlinks-panel)
-(define-key joris/notes-map (kbd "u") #'obsidian-update)            ; rescan vault
-
-(after! which-key
-  (which-key-add-key-based-replacements "C-c j n" "Notes/Obsidian"))
+(map! :leader
+    :desc "Claude Code" "o c" #'agent-shell-anthropic-start-claude-code)
